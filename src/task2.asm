@@ -189,13 +189,3 @@ asm_main:
     ; Volta ao menu principal
     jmp .menu
 
-; ==========================
-;   SAÍDA LIMPA (se um dia
-;   quiseres ter opção para
-;   terminar o programa)
-; ==========================
-.exit:
-    popa          ; repõe todos os registos
-    mov eax, 0    ; valor de retorno (se for usado)
-    leave         ; desfaz stack frame
-    ret           ; volta ao C (main → asm_main)
