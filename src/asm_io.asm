@@ -89,10 +89,45 @@ segment text public align=1 class=code use32
 %else
 segment .text
 %endif
-	global	read_int, print_int, print_string, read_char
+	global	read_int, read_string, print_int, print_string, read_char
 	global  print_char, print_nl, sub_dump_regs, sub_dump_mem
         global  sub_dump_math, sub_dump_stack
         extern  _scanf, _printf, _getchar, _putchar
+
+read_string:
+    enter 0,0              ; cria uma stack frame vazia (não usamos variáveis locais)
+    pusha                  ; guarda todos os registos gerais (EAX, EBX, ECX, EDX, ESI, EDI, EBP, ESP)
+    pushf                  ; guarda também os FLAGS
+
+    ; *** PROTOCOLO DE CHAMADA ***
+    ; Convenção desta biblioteca: quem chama a read_string
+    ; coloca em EAX o ENDEREÇO do buffer onde a string vai ser guardada.
+    ;
+    ; Exemplo de chamada:
+    ;   mov eax, username
+    ;   call read_string
+
+    ; Neste ponto, EAX já contém o endereço do buffer (char *)
+    ; Vamos preparar a chamada a scanf("%s", buffer)
+    ;
+    ; Em C:  scanf("%s", buffer);
+    ; Em cdecl (x86): argumentos vão para a stack da DIREITA para a ESQUERDA.
+    ; Ou seja:
+    ;   push buffer
+    ;   push format_string
+
+    push    eax                 ; 2º argumento de scanf → buffer (onde vai ser escrita a string)
+    push    dword string_format ; 1º argumento de scanf → ponteiro para "%s"
+    call    _scanf              ; chama scanf("%s", buffer)
+    add     esp, 8              ; limpa os 2 argumentos da stack (2 * 4 bytes)
+
+    ; Agora scanf já escreveu a string no buffer cujo endereço nos foi dado em EAX.
+    ; Não precisamos de devolver nada em EAX: o chamador já sabe onde a string ficou.
+
+    popf                   ; repõe os FLAGS que tínhamos guardado
+    popa                   ; repõe todos os registos gerais
+    leave                  ; desfaz a stack frame (equivalente a: mov esp, ebp / pop ebp)
+    ret                    ; volta para quem chamou a função
 
 read_int:
 	enter	4,0
